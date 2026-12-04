@@ -263,7 +263,7 @@ async def view_data(message: Message):
             await message.answer(
                 f"📋 Ваши данные:\n\n"
                 f"👤 ФИО: {ws.cell(row=row, column=2).value}\n"
-                f"📱 Телефон: {ws.cell(row=row, column=3).value}\n"
+                f"📱 Телефон: {ws.cell(row=row, column=3).value or 'Не указан'}\n"
                 f"🎂 Возраст: {ws.cell(row=row, column=4).value}\n"
                 f"👤 Роль: {ws.cell(row=row, column=5).value}\n"
                 f"🏟️ Мероприятие: {ws.cell(row=row, column=6).value}",
@@ -467,23 +467,24 @@ async def handle_all_messages(message: Message):
             await message.answer("❌ Пожалуйста, введите полное ФИО (Фамилия Имя Отчество):")
             return
         user_data_temp[message.peer_id]["full_name"] = full_name
-        user_data_temp[message.peer_id]["state"] = "waiting_for_phone"
-        await message.answer(
-            "📱 Введите ваш номер телефона:",
-            keyboard=get_cancel_keyboard()
-        )
-
-    elif current_state == "waiting_for_phone":
-        phone = message.text.strip()
-        if len(phone) < 10:
-            await message.answer("❌ Некорректный номер. Попробуйте ещё раз:")
-            return
-        user_data_temp[message.peer_id]["phone"] = phone
         user_data_temp[message.peer_id]["state"] = "waiting_for_age"
         await message.answer(
             "🎂 Введите ваш возраст:",
+            #"📱 Введите ваш номер телефона:",
             keyboard=get_cancel_keyboard()
         )
+
+    #elif current_state == "waiting_for_phone":
+    #    phone = message.text.strip()
+    #    if len(phone) < 10:
+    #        await message.answer("❌ Некорректный номер. Попробуйте ещё раз:")
+    #        return
+    #    user_data_temp[message.peer_id]["phone"] = phone
+    #    user_data_temp[message.peer_id]["state"] = "waiting_for_age"
+    #    await message.answer(
+    #        "🎂 Введите ваш возраст:",
+    #        keyboard=get_cancel_keyboard()
+    #    )
 
     elif current_state == "waiting_for_age":
         try:
@@ -539,7 +540,7 @@ async def handle_all_messages(message: Message):
         save_user_data(
             message.from_id,
             data.get("full_name", "Не указано"),
-            data.get("phone", "Не указано"),
+            data.get("phone", None),
             data.get("age", "Не указано"),
             data.get("role", "Не указана"),
             event
@@ -549,7 +550,7 @@ async def handle_all_messages(message: Message):
             f"✅ Регистрация на мероприятие **{event}** завершена! 🎉\n\n"
             f"Ваши данные:\n"
             f"👤 ФИО: {data.get('full_name')}\n"
-            f"📱 Телефон: {data.get('phone')}\n"
+            f"📱 Телефон: {data.get('phone') or 'Не указан'}\n"
             f"🎂 Возраст: {data.get('age')} лет\n"
             f"👤 Роль: {data.get('role')}\n"
             f"🏟️ Мероприятие: {event}\n\n"

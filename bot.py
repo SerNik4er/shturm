@@ -81,7 +81,7 @@ DATA_FILE = "/app/data/users_data.xlsx"
 user_data_temp = {}
 
 def save_users_workbook(wb):
-    tmp = DATA_FILE + '.tmp'
+    tmp = DATA_FILE.replace('.xlsx', '.tmp.xlsx')   # ключевое изменение
     bak = DATA_FILE + '.bak'
     if os.path.exists(DATA_FILE):
         shutil.copy2(DATA_FILE, bak)

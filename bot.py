@@ -1,4 +1,4 @@
-import os
+import os, shutil
 import asyncio
 import logging
 import tempfile
@@ -9,6 +9,7 @@ from vkbottle.bot import Bot, Message
 from vkbottle import Keyboard, KeyboardButtonColor, Text
 from vkbottle import DocMessagesUploader
 from dotenv import load_dotenv
+from zipfile import BadZipFile
 load_dotenv()
 
 # Отключаем логирование
@@ -79,6 +80,15 @@ os.makedirs("/app/data", exist_ok=True)
 DATA_FILE = "/app/data/users_data.xlsx"
 user_data_temp = {}
 
+def save_users_workbook(wb):
+    tmp = DATA_FILE + '.tmp'
+    bak = DATA_FILE + '.bak'
+    if os.path.exists(DATA_FILE):
+        shutil.copy2(DATA_FILE, bak)
+    wb.save(tmp)
+    load_workbook(tmp)          # проверка, что файл читается
+    os.replace(tmp, DATA_FILE)
+
 # ===== ФУНКЦИИ =====
 
 def init_excel():
@@ -104,12 +114,16 @@ def save_user_data(user_id, full_name, phone, age, role, event):
     ws.cell(row=row, column=5, value=role)
     ws.cell(row=row, column=6, value=event)
     ws.cell(row=row, column=7, value=datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-    wb.save(DATA_FILE)
+    save_users_workbook(wb)
 
 def is_user_registered(user_id: int) -> bool:
     if not os.path.exists(DATA_FILE):
         return False
-    wb = load_workbook(DATA_FILE)
+    try:
+        wb = load_workbook(DATA_FILE)
+    except (BadZipFile, KeyError, OSError) as e:
+        print(f"Ошибка чтения {DATA_FILE}: {e}")
+        return False
     ws = wb.active
     for row in range(2, ws.max_row + 1):
         if ws.cell(row=row, column=1).value == user_id:
@@ -253,7 +267,15 @@ async def view_data(message: Message):
     if not os.path.exists(DATA_FILE):
         await message.answer("📭 Данных пока нет.")
         return
-    wb = load_workbook(DATA_FILE)
+    try:
+        wb = load_workbook(DATA_FILE)
+    except (BadZipFile, KeyError, OSError) as e:
+        print(f"Ошибка чтения {DATA_FILE}: {e}")
+        await message.answer(
+            "❌ Ошибка чтения данных. Обратитесь к администратору.",
+            keyboard=get_main_keyboard()
+        )
+        return
     ws = wb.active
     if ws.max_row == 1:
         await message.answer("📭 Данных пока нет.")
@@ -310,10 +332,11 @@ async def admin_list_users(message: Message):
     
     try:
         wb = load_workbook(DATA_FILE)
-        ws = wb.active
-    except Exception as e:
-        await message.answer(f"❌ Ошибка чтения файла: {e}")
+    except (BadZipFile, KeyError, OSError) as e:
+        print(f"Ошибка чтения {DATA_FILE}: {e}")
+        await message.answer("❌ Ошибка чтения данных. Обратитесь к администратору.", keyboard=get_main_keyboard())
         return
+    ws = wb.active
     
     if ws.max_row <= 1:
         await message.answer("📭 Зарегистрированных пользователей пока нет.")
